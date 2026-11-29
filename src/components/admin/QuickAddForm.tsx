@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Article } from '../../types/portfolio';
-import { parseUrlHints, storage } from '../../services/storage';
+import { storage } from '../../services/storage';
 import { fetchRealArticleMetadata, formatBrandAndTitle } from '../../services/fetchArticleMetadata';
 import { Plus, Wand2, ArrowUpRight, Check, AlertCircle, Loader2 } from 'lucide-react';
 
@@ -37,22 +37,18 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
   onAddArticle,
   onSuccessNotice,
 }) => {
-  const now = new Date();
-  const currentMonthStr = String(now.getMonth() + 1).padStart(2, '0');
-  const defaultDate = `${currentMonthStr}/${now.getFullYear()}`;
-
   const [url, setUrl] = useState('');
   const [brand, setBrand] = useState('');
   const [headline, setHeadline] = useState('');
-  const [selectedFormat, setSelectedFormat] = useState('PR Series');
+  const [selectedFormat, setSelectedFormat] = useState('');
   const [customFormat, setCustomFormat] = useState('');
   const [isCustomFormat, setIsCustomFormat] = useState(false);
 
-  const [selectedCategory, setSelectedCategory] = useState(categories[0] || 'Automotive');
+  const [selectedCategory, setSelectedCategory] = useState('');
   const [customCategory, setCustomCategory] = useState('');
   const [isCustomCategory, setIsCustomCategory] = useState(false);
 
-  const [date, setDate] = useState(defaultDate);
+  const [date, setDate] = useState('');
   const [publisher, setPublisher] = useState('');
   const [summary, setSummary] = useState('');
 
@@ -63,7 +59,8 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
   const [savedArticles, setSavedArticles] = useState<Article[]>(() => storage.getData().articles);
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
 
-  const fetchTimeoutRef = useRef<any>(null);
+  const scanRef = useRef<AbortController | null>(null);
+  const [reviewMsg, setReviewMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const refreshSavedArticles = () => setSavedArticles(storage.getData().articles);
@@ -72,7 +69,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
     return () => {
       window.removeEventListener('portfolio_data_updated', refreshSavedArticles);
       window.removeEventListener('storage', refreshSavedArticles);
-      if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
+      scanRef.current?.abort();
     };
   }, []);
 
@@ -93,88 +90,67 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
     return formatBrandAndTitle(brand.trim() || 'Thương hiệu', headline.trim() || 'Tiêu đề bài viết');
   };
 
-  // Auto fetch real metadata when URL changes
+  // Scan only on explicit request. Changing URL invalidates the previous scan.
   const handleUrlChange = (newUrl: string) => {
+    scanRef.current?.abort();
+    scanRef.current = null;
+    setIsLoadingMetadata(false);
     setUrl(newUrl);
     setError(null);
     setMetadataSuccessMsg(null);
-
-    if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
-
-    // Refresh against Supabase in the background, including updates made on other devices.
-    void storage.syncFromServer().then((serverData) => {
-      if (serverData) setSavedArticles(serverData.articles);
-    }).catch(() => { /* Fall back to the latest locally synchronized list. */ });
-
-    const trimmed = newUrl.trim();
-    if (trimmed.length > 10 && (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.includes('.vn') || trimmed.includes('.com') || trimmed.includes('/'))) {
-      const hints = parseUrlHints(trimmed);
-      if (hints.publisher) {
-        setPublisher(hints.publisher);
-      }
-
-      fetchTimeoutRef.current = setTimeout(() => {
-        triggerRealMetadataFetch(trimmed);
-      }, 400);
-    }
+    setReviewMsg(null);
+    setBrand(''); setHeadline(''); setPublisher(''); setDate(''); setSummary('');
+    setSelectedCategory(''); setSelectedFormat('');
+    setCustomCategory(''); setCustomFormat('');
+    setIsCustomCategory(false); setIsCustomFormat(false);
   };
 
-  const triggerRealMetadataFetch = async (targetUrl: string) => {
-    if (!targetUrl || targetUrl.trim().length < 8) return;
+  const handleManualFetch = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!url.trim() || isLoadingMetadata || duplicateByUrl) return;
+    const controller = new AbortController();
+    scanRef.current?.abort();
+    scanRef.current = controller;
     setIsLoadingMetadata(true);
     setMetadataSuccessMsg(null);
-
+    setReviewMsg(null);
+    setError(null);
     try {
-      const data = await fetchRealArticleMetadata(targetUrl);
-      if (data.headline || data.title) {
-        setHeadline(data.headline || data.title || '');
-      }
-      if (data.brand) {
-        setBrand(data.brand);
-      }
-      if (data.publisher) {
-        setPublisher(data.publisher);
-      }
-      if (data.date) {
-        setDate(data.date);
-      }
-      if (data.category && categories.includes(data.category)) {
-        setSelectedCategory(data.category);
-      }
-      if (data.format && formats.includes(data.format)) {
-        setSelectedFormat(data.format);
-      }
-      if (data.summary && !summary) {
-        setSummary(data.summary);
-      }
-
-      if (data.aiScanned) {
-        setMetadataSuccessMsg('✨ AI đã quét toàn bộ bài viết: Tự động điền Tiêu đề thật, Ngày xuất bản và Nhãn hàng (Brand)!');
+      const data = await fetchRealArticleMetadata(url, controller.signal);
+      if (controller.signal.aborted || scanRef.current !== controller) return;
+      const match = (value: string | undefined, options: string[]) =>
+        options.find(option => option.trim().toLocaleLowerCase('vi') === value?.trim().toLocaleLowerCase('vi')) || '';
+      const category = match(data.category, categories);
+      const format = match(data.format, formats);
+      setHeadline(old => old || data.headline || data.title || '');
+      setBrand(old => old || data.brand || '');
+      setPublisher(old => old || data.publisher || '');
+      setDate(old => old || data.date || '');
+      if (!isCustomCategory) setSelectedCategory(old => old || category);
+      if (!isCustomFormat) setSelectedFormat(old => old || format);
+      setSummary(old => old || data.summary || '');
+      const labels: Record<string, string> = {brand: 'Thương hiệu', date: 'Ngày đăng', publisher: 'Tên báo', category: 'Ngành hàng', format: 'Định dạng', summary: 'Tóm tắt'};
+      const review = new Set(data.needsReview || []);
+      if (!category) review.add('category');
+      if (!format) review.add('format');
+      if (review.size || data.status === 'partial' || !data.aiScanned) {
+        setReviewMsg(`Đã đọc được một phần thông tin. ${data.aiScanned ? '' : 'Gemini chưa trả về kết quả phân tích. '}Vui lòng kiểm tra: ${[...review].map(key => labels[key] || key).join(', ') || 'các trường thông tin'}. Các trường đã nhập được giữ nguyên.`);
       } else {
-        setMetadataSuccessMsg('Đã tự động lấy tiêu đề thật & thương hiệu từ bài viết!');
+        setMetadataSuccessMsg('Đã đọc bài viết và nhận đề xuất từ AI. Vui lòng kiểm tra trước khi lưu. Các trường đã nhập được giữ nguyên.');
       }
     } catch (err) {
-      console.warn('Could not auto-fetch metadata', err);
+      if (!controller.signal.aborted && scanRef.current === controller) setError(err instanceof Error ? err.message : 'Không thể đọc bài báo. Bạn có thể nhập thủ công.');
     } finally {
-      setIsLoadingMetadata(false);
-      setTimeout(() => {
-        setMetadataSuccessMsg(null);
-      }, 5000);
+      if (scanRef.current === controller) {
+        scanRef.current = null;
+        setIsLoadingMetadata(false);
+      }
     }
-  };
-
-  const handleManualFetch = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!url.trim()) {
-      setError('Vui lòng nhập đường link bài viết trước');
-      return;
-    }
-    triggerRealMetadataFetch(url);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isCheckingDuplicate) return;
+    if (isCheckingDuplicate || isLoadingMetadata) return;
     if (!url.trim()) {
       setError('Vui lòng nhập Link bài viết');
       return;
@@ -184,17 +160,16 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
       return;
     }
 
-    const currentBrand = brand.trim() || publisher.trim() || 'Thương hiệu';
+    const currentBrand = brand.trim();
+    if (!currentBrand) { setError('Vui lòng xác nhận thương hiệu.'); return; }
     // Bắt buộc chuẩn hóa định dạng: “Thương hiệu | Tiêu đề bài viết”
     const finalTitle = formatBrandAndTitle(currentBrand, headline.trim());
 
-    let formattedDate = date.trim();
-    if (!formattedDate) {
-      formattedDate = defaultDate;
-    }
+    const formattedDate = date.trim();
+    if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(formattedDate)) { setError('Vui lòng nhập ngày xuất bản theo MM/YYYY.'); return; }
 
-    const finalFormat = (isCustomFormat ? customFormat.trim() : selectedFormat) || 'Editorial';
-    const finalCategory = (isCustomCategory ? customCategory.trim() : selectedCategory) || 'General';
+    const finalFormat = (isCustomFormat ? customFormat.trim() : selectedFormat);
+    const finalCategory = (isCustomCategory ? customCategory.trim() : selectedCategory);
 
     if (!finalFormat) {
       setError('Vui lòng chọn hoặc nhập định dạng bài viết');
@@ -247,13 +222,16 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
     setCustomFormat('');
     setIsCustomCategory(false);
     setCustomCategory('');
-    setDate(defaultDate);
+    setDate('');
+    setSelectedCategory('');
+    setSelectedFormat('');
+    setReviewMsg(null);
     setJustAdded(true);
     setError(null);
     setMetadataSuccessMsg(null);
 
     if (onSuccessNotice) {
-      onSuccessNotice(`Đã thêm thành công: "${finalTitle}"`);
+      onSuccessNotice(`Đã gửi yêu cầu thêm: "${finalTitle}"`);
     }
 
     setTimeout(() => {
@@ -295,10 +273,14 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
         </div>
       )}
 
+      {reviewMsg && (
+        <div role="status" className="p-3 text-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-sm">{reviewMsg}</div>
+      )}
+
       {justAdded && (
         <div className="flex items-center gap-2 p-3 text-xs bg-stone-900 text-stone-100 rounded-sm font-sans animate-in fade-in">
           <Check className="w-4 h-4 shrink-0 text-emerald-400" />
-          <span>Bài viết đã được cập nhật thành công lên trang web theo chuẩn &ldquo;Thương hiệu | Tiêu đề bài viết&rdquo;!</span>
+          <span>Đã gửi bài viết vào quy trình lưu. Vui lòng kiểm tra danh sách bài viết.</span>
         </div>
       )}
 
@@ -312,9 +294,9 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
           <button
             type="button"
             onClick={handleManualFetch}
-            disabled={isLoadingMetadata || !url.trim()}
+            disabled={isLoadingMetadata || !url.trim() || Boolean(duplicateByUrl) || isCheckingDuplicate}
             className="inline-flex items-center gap-1.5 text-[11px] font-editorial-mono text-stone-900 bg-stone-100 hover:bg-stone-200 border border-stone-200 disabled:opacity-40 px-2.5 py-1 rounded transition-colors cursor-pointer"
-            title="Sử dụng AI để quét toàn bộ bài viết, trích xuất chính xác Tiêu đề, Ngày xuất bản và Thương hiệu/Nhãn hàng"
+            title="Đọc bài báo và đề xuất thông tin bằng AI"
           >
             {isLoadingMetadata ? (
               <>
@@ -337,6 +319,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
             placeholder="Dán link bài viết (VD: https://kenh14.vn/... hoặc https://vnexpress.net/...)"
             value={url}
             onChange={(e) => handleUrlChange(e.target.value)}
+            disabled={isCheckingDuplicate}
             className="w-full px-3.5 py-2.5 text-sm font-sans bg-stone-50 border border-stone-300 rounded-sm focus:bg-white focus:outline-hidden focus:border-stone-900 transition-colors placeholder-stone-400"
           />
           {isLoadingMetadata && (
@@ -519,6 +502,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-sm focus:bg-white focus:outline-hidden focus:border-stone-900 font-sans"
           >
+            <option value="">-- Chọn ngành hàng --</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -535,7 +519,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
         </label>
         <textarea
           rows={2}
-          placeholder="Tóm tắt ngắn về vai trò hoặc kết quả đạt được..."
+          placeholder="Tóm tắt góc tiếp cận nội dung và cách lồng ghép thương hiệu..."
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           className="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-sm focus:bg-white focus:outline-hidden focus:border-stone-900 placeholder-stone-400 font-be-vietnam"
@@ -551,7 +535,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
           <div className="flex items-baseline justify-between gap-4 py-2 border-y border-stone-200">
             <div className="flex items-baseline gap-4 min-w-0">
               <span className="font-editorial-mono text-xs text-stone-500 shrink-0">
-                {date || defaultDate}
+                {date || 'MM/YYYY'}
               </span>
               <div>
                 <span className="font-be-vietnam text-sm text-stone-900 block font-normal leading-snug">
@@ -576,7 +560,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({
       <div className="pt-2">
         <button
           type="submit"
-          disabled={Boolean(duplicateByUrl) || isCheckingDuplicate}
+          disabled={Boolean(duplicateByUrl) || isCheckingDuplicate || isLoadingMetadata}
           className="w-full py-3 px-4 bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed text-stone-100 text-xs font-editorial-mono uppercase tracking-widest font-medium rounded-sm transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
         >
           {isCheckingDuplicate ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
