@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { Article } from '../types/portfolio';
 
 const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
@@ -27,6 +27,22 @@ function readLetter(): string {
 
 export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) => {
   const [letter, setLetter] = useState(readLetter);
+  const listRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [scrollState, setScrollState] = useState({ up: false, down: false });
+  const updateScrollState = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const up = el.scrollTop > 2;
+    const down = el.scrollHeight - el.clientHeight - el.scrollTop > 2;
+    setScrollState(old => old.up === up && old.down === down ? old : { up, down });
+  }, []);
+  const moveList = (direction: number) => {
+    const el = listRef.current;
+    if (!el) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ top: direction * Math.max(48, el.clientHeight * 0.8), behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
   const groups = useMemo(() => {
     const unique = new Map<string, string>();
     for (const article of articles) {
@@ -43,6 +59,21 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
     for (const names of Object.values(result)) names.sort((a, b) => a.localeCompare(b, 'vi', { sensitivity: 'base' }));
     return result;
   }, [articles]);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    updateScrollState();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollState) : null;
+    observer?.observe(el);
+    if (contentRef.current) observer?.observe(contentRef.current);
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [letter, updateScrollState]);
 
   const chooseLetter = useCallback((key: string) => {
     setLetter(key);
@@ -81,6 +112,10 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
       // Empty space anywhere on the home page resets the selection.
       // Leave brand links, navigation and other interactive controls alone.
       if (event.target.closest('[data-brand-keyboard-action], a, button, input, textarea, select, label, [role="button"], [contenteditable]')) return;
+      // Do not reset while the user is interacting with an overflowing list,
+      // including its scrollbar or touch scrolling between rows.
+      const list = event.target.closest('[data-brand-list-scroll]');
+      if (list && list.scrollHeight > list.clientHeight + 2) return;
       clearSelection();
     };
     const onPop = () => setLetter(readLetter());
@@ -95,8 +130,8 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
   }, [groups, letter, chooseLetter, clearSelection]);
 
   return (
-    <main className="pt-16 sm:pt-24 pb-16 min-h-[62vh]">
-      <div role="group" aria-label="Browse brands alphabetically" className="mx-auto max-w-[680px] space-y-2 sm:space-y-3">
+    <main className="flex flex-1 min-h-0 flex-col pt-[clamp(16px,7vh,80px)] pb-2">
+      <div role="group" aria-label="Browse brands alphabetically" className="mx-auto w-full max-w-[680px] shrink-0 space-y-2 sm:space-y-3">
         {rows.map(row => (
           <div key={row} className="flex justify-center gap-1 sm:gap-2">
             {row.split('').map(key => {
@@ -112,15 +147,14 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
           </div>
         ))}
       </div>
-      <div aria-live="polite" className="mx-auto mt-10 sm:mt-14 min-h-28 flex flex-col items-center gap-3">
-        {(groups[letter] || []).map(name => (
-          <a key={brandKey(name)} data-brand-keyboard-action href={`/out?brand=${encodeURIComponent(name)}`}
-            className="group inline-flex items-center gap-2 font-be-vietnam text-2xl sm:text-3xl font-normal leading-tight text-[#2447E8] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2447E8]">
-            <span>{name}</span>
-            <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-3 w-3 shrink-0 text-stone-400 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transform-none" />
-          </a>
-        ))}
-      </div>
-    </main>
-  );
-};
+      {/* The available height is determined by the viewport, not the brand count. */}
+      <div className="mt-[clamp(20px,4vh,48px)] flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div ref={listRef} data-brand-list-scroll onScroll={updateScrollState}
+            role="region" aria-label="Brands for selected letter"
+            aria-live="polite"
+            className="mx-auto w-full max-w-[680px] min-h-0 max-h-full overflow-y-auto overscroll-contain px-2 [scrollbar-width:thin] [scrollbar-color:#d6d3d1_transparent] [scrollbar-gutter:stable_both-edges]">
+            <div ref={contentRef} className="flex flex-col items-center gap-5 sm:gap-6 py-2">
+              {(groups[letter] || []).map(name => (
+                <a key={brandKey(name)} data-brand-keyboard-action href={`/out?brand=${encodeURIComponent(name)}`}
+                  className="group inline-flex max-w-full items-center justify-center gap-2 font-be-vietnam text-2xl sm:text-3xl font-normal leading-tight text-center text-[#2447E8] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2447E8]">
