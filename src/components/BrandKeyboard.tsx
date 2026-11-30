@@ -4,6 +4,14 @@ import { Article } from '../types/portfolio';
 
 const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
+const brandLinkClass = [
+  'group inline-flex max-w-full items-center justify-center gap-2',
+  'font-be-vietnam text-2xl sm:text-3xl font-normal leading-tight',
+  'text-center text-[#2447E8] no-underline',
+  'focus-visible:outline-2 focus-visible:outline-offset-4',
+  'focus-visible:outline-[#2447E8]',
+].join(' ');
+
 // Older records do not have a separate brand field; use the existing title prefix.
 export function getArticleBrand(article: Article): string {
   const explicit = article.brand?.trim();
@@ -153,8 +161,28 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
           <div ref={listRef} data-brand-list-scroll onScroll={updateScrollState}
             role="region" aria-label="Brands for selected letter"
             aria-live="polite"
-            className="mx-auto w-full max-w-[680px] min-h-0 max-h-full overflow-y-auto overscroll-contain px-2 [scrollbar-width:thin] [scrollbar-color:#d6d3d1_transparent] [scrollbar-gutter:stable_both-edges]">
+            className="mx-auto w-full max-w-[680px] min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 [scrollbar-width:thin] [scrollbar-color:#d6d3d1_transparent] [scrollbar-gutter:stable_both-edges]">
             <div ref={contentRef} className="flex flex-col items-center gap-5 sm:gap-6 py-2">
               {(groups[letter] || []).map(name => (
-                <a key={brandKey(name)} data-brand-keyboard-action href={`/out?brand=${encodeURIComponent(name)}`}
-                  className="group inline-flex max-w-full items-center justify-center gap-2 font-be-vietnam text-2xl sm:text-3xl font-normal leading-tight text-center text-[#2447E8] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2447E8]">
+                <a
+                  key={brandKey(name)}
+                  data-brand-keyboard-action="true"
+                  href={'/out?brand=' + encodeURIComponent(name)}
+                  className={brandLinkClass}
+                >
+                  <span className="min-w-0 break-words">{name}</span>
+                  <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-3 w-3 shrink-0 text-stone-400 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transform-none" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+        {/* Reserve this space so scroll indicators never move the footer. */}
+        <div className="flex h-8 shrink-0 items-center justify-center gap-3">
+          {scrollState.up && <button type="button" data-brand-keyboard-action aria-label="Scroll brands up" onClick={() => moveList(-1)} className="inline-flex h-8 w-8 items-center justify-center text-stone-400 hover:text-[#2447E8] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2447E8]"><ChevronUp className="h-4 w-4" strokeWidth={1.5} /></button>}
+          {scrollState.down && <button type="button" data-brand-keyboard-action aria-label="Scroll brands down" onClick={() => moveList(1)} className="inline-flex h-8 w-8 items-center justify-center text-stone-400 hover:text-[#2447E8] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2447E8]"><ChevronDown className="h-4 w-4" strokeWidth={1.5} /></button>}
+        </div>
+      </div>
+    </main>
+  );
+};
