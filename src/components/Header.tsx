@@ -20,9 +20,9 @@ export const Header: React.FC<HeaderProps> = ({ profile, activePath }) => (
         <h1 className="font-editorial-serif text-4xl sm:text-5xl font-normal text-stone-900 tracking-tight leading-none">
           <a href="/" className="no-underline">{profile.name || 'Hương Diệp'}</a>
         </h1>
-        <p className="font-editorial-mono italic text-xs tracking-[0.28em] text-stone-700 uppercase font-medium mt-2">
-          {profile.title || 'WRITER'}
-        </p>
+        <p className="font-be-vietnam text-sm font-light tracking-normal text-[#2447E8] mt-2">
+  {profile.title || 'Branded Content Writer'}
+</p>
       </div>
       <nav aria-label="Main navigation" className="ml-auto flex items-center gap-x-5 sm:gap-x-8 font-be-vietnam text-sm">
         {menus.map(({ label, href }) => (
