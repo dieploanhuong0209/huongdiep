@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { PortfolioData, ProfileData } from '../types/portfolio';
+import { InPage } from './InPage';
 import { Header } from '../components/Header';
 import { CategoryNav } from '../components/CategoryNav';
 import { ArticleList } from '../components/ArticleList';
@@ -56,7 +57,7 @@ function MePage({ profile }: { profile: ProfileData }) {
 
 export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data }) => {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-  const activePath = ['/out', '/in', '/me'].includes(pathname) ? pathname : '/';
+  const activePath = pathname.startsWith('/in/') ? '/in' : ['/out', '/in', '/me'].includes(pathname) ? pathname : '/';
   const isHome = activePath === '/';
   return (
     <div className="min-h-screen bg-[#fafaf9] text-[#1c1917] selection:bg-[#2447E8]/15 selection:text-[#2447E8]">
@@ -66,7 +67,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data }) => {
         </div>
         {activePath === '/' && <BrandKeyboard articles={data.articles} />}
         {activePath === '/out' && <OutPage data={data} />}
-        {activePath === '/in' && <main className="pt-16 sm:pt-24 pb-24 min-h-[62vh]"><h2 className="font-editorial-serif text-5xl font-normal">In.</h2></main>}
+        {activePath === '/in' && <InPage author={data.profile.name || 'Hương Diệp'} />}
         {activePath === '/me' && <MePage profile={data.profile} />}
         <footer className={`border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600 ${isHome ? 'shrink-0 pt-6 pb-6 sm:pb-8' : 'pt-8 pb-16'}`}>
           <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}. All works reserved.</p>

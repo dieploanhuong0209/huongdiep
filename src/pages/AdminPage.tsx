@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { InPostsAdmin } from '../components/admin/InPostsAdmin';
 import { PortfolioData, Article, ProfileData } from '../types/portfolio';
 import { QuickAddForm } from '../components/admin/QuickAddForm';
 import { ArticleManageTable } from '../components/admin/ArticleManageTable';
@@ -48,7 +49,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onNavigateToPortfolio,
   onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'add' | 'manage' | 'taxonomy' | 'profile' | 'backup'>('add');
+  const [activeTab, setActiveTab] = useState<'add' | 'manage' | 'taxonomy' | 'profile' | 'backup' | 'in'>('add');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -139,6 +140,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <span>Danh sách bài viết ({data.articles.length})</span>
             </button>
 
+            <button onClick={() => setActiveTab('in')} className={`py-3.5 px-4 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'in' ? 'border-stone-900 text-stone-950 font-bold bg-white' : 'border-transparent text-stone-500'}`}>In — Bài viết cá nhân</button>
+
             <button
               onClick={() => setActiveTab('taxonomy')}
               className={`py-3.5 px-4 border-b-2 flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
@@ -178,6 +181,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
           {/* Tab Body */}
           <div className="p-6 sm:p-8">
+            {activeTab === 'in' && <InPostsAdmin />}
             {activeTab === 'add' && (
               <div className="max-w-2xl mx-auto">
                 <div className="mb-6 pb-4 border-b border-stone-200">
