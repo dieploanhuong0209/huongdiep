@@ -144,13 +144,34 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
           <div key={row} className="flex justify-center gap-1 sm:gap-2">
             {row.split('').map(key => {
               const available = Boolean(groups[key]?.length);
-              return <button key={key} type="button" disabled={!available}
-                aria-label={`${key}${available ? '' : ' — no brands'}`} aria-pressed={letter === key}
-                data-brand-keyboard-action
-                onClick={() => letter === key ? clearSelection() : chooseLetter(key)}
-                className={`flex aspect-square w-[9%] max-w-[60px] items-center justify-center bg-transparent border-0 font-be-vietnam text-xl sm:text-3xl font-normal transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2447E8] ${letter === key && available ? 'text-[#2447E8]' : available ? 'text-stone-900 hover:text-[#2447E8] cursor-pointer' : 'text-stone-300 cursor-default'}`}>
-                {key}
-              </button>;
+              const keyClass = [
+                'group flex aspect-square w-[9%] max-w-[60px]',
+                'items-center justify-center bg-transparent border-0',
+                'font-be-vietnam text-xl sm:text-3xl font-normal',
+                'transition-colors duration-200 motion-reduce:transition-none',
+                'focus-visible:outline-2 focus-visible:outline-offset-2',
+                'focus-visible:outline-[#2447E8]',
+                !available ? 'text-stone-300 cursor-default' :
+                  letter === key ? 'text-[#2447E8] cursor-pointer' :
+                    'text-stone-900 hover:text-[#2447E8] cursor-pointer',
+              ].join(' ');
+              const glyphClass = available
+                ? 'inline-block transition-transform duration-200 ease-out group-hover:scale-[1.15] motion-reduce:transform-none motion-reduce:transition-none'
+                : 'inline-block';
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={!available}
+                  aria-label={`${key}${available ? '' : ' — no brands'}`}
+                  aria-pressed={letter === key}
+                  data-brand-keyboard-action
+                  onClick={() => letter === key ? clearSelection() : chooseLetter(key)}
+                  className={keyClass}
+                >
+                  <span className={glyphClass}>{key}</span>
+                </button>
+              );
             })}
           </div>
         ))}
