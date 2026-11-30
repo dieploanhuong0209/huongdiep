@@ -1,47 +1,70 @@
-import React, { useState, useMemo } from 'react';
-import { PortfolioData } from '../types/portfolio';
+import React, { useMemo, useState } from 'react';
+import { X } from 'lucide-react';
+import { PortfolioData, ProfileData } from '../types/portfolio';
 import { Header } from '../components/Header';
 import { CategoryNav } from '../components/CategoryNav';
 import { ArticleList } from '../components/ArticleList';
+import { BrandKeyboard, brandKey, getArticleBrand } from '../components/BrandKeyboard';
 
 interface PortfolioPageProps {
   data: PortfolioData;
   categoryCounts: Record<string, number>;
 }
 
-export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data, categoryCounts }) => {
+function OutPage({ data }: { data: PortfolioData }) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
-  // Articles filtered by active category
-  const displayedArticles = useMemo(() => {
-    if (!selectedCategory) return data.articles;
-    return data.articles.filter((art) => art.category === selectedCategory);
-  }, [data.articles, selectedCategory]);
-
+  const [brand, setBrand] = useState(() => new URLSearchParams(window.location.search).get('brand') || '');
+  const brandArticles = useMemo(() => brand ? data.articles.filter(article => brandKey(getArticleBrand(article)) === brandKey(brand)) : data.articles, [data.articles, brand]);
+  const counts = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const article of brandArticles) result[article.category] = (result[article.category] || 0) + 1;
+    return result;
+  }, [brandArticles]);
+  const displayedArticles = useMemo(() => selectedCategory ? brandArticles.filter(article => article.category === selectedCategory) : brandArticles, [brandArticles, selectedCategory]);
+  const clearBrand = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('brand');
+    window.history.replaceState(window.history.state, '', url);
+    setBrand('');
+    setSelectedCategory(null);
+  };
   return (
-    <div className="min-h-screen bg-[#fafaf9] text-[#1c1917] selection:bg-stone-200 selection:text-black">
-      {/* Main Container - Minimalist Editorial Width */}
+    <main>
+      {brand && <div className="pt-6 flex items-center gap-3">
+        <span className="inline-flex items-center gap-2 bg-[#2447E8]/8 text-[#2447E8] px-3 py-1.5 rounded-sm text-sm font-be-vietnam">
+          {brand}
+          <button type="button" onClick={clearBrand} aria-label="Clear brand filter" className="cursor-pointer p-1 focus-visible:outline-2 focus-visible:outline-[#2447E8]"><X className="w-3.5 h-3.5" /></button>
+        </span>
+      </div>}
+      <CategoryNav categories={data.categories} selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} categoryCounts={counts} totalCount={brandArticles.length} />
+      <ArticleList key={brand} articles={displayedArticles} selectedCategory={selectedCategory} allFormats={data.formats} />
+    </main>
+  );
+}
+
+function MePage({ profile }: { profile: ProfileData }) {
+  return <main className="pt-16 sm:pt-24 pb-24 min-h-[62vh] max-w-xl">
+    <h2 className="font-editorial-serif text-5xl font-normal mb-8">Me.</h2>
+    {profile.bio && <p className="font-be-vietnam text-base leading-loose whitespace-pre-wrap text-stone-700">{profile.bio}</p>}
+    <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 font-editorial-mono text-sm text-stone-700">
+      {profile.email && <a className="hover:text-[#2447E8]" href={`mailto:${profile.email}`}>Email ↗</a>}
+      {profile.facebook && <a className="hover:text-[#2447E8]" href={profile.facebook} target="_blank" rel="noopener noreferrer">Facebook ↗</a>}
+      {profile.customLinks?.map((link, index) => <a key={index} className="hover:text-[#2447E8]" href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}
+    </div>
+  </main>;
+}
+
+export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data }) => {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const activePath = ['/out', '/in', '/me'].includes(pathname) ? pathname : '/';
+  return (
+    <div className="min-h-screen bg-[#fafaf9] text-[#1c1917] selection:bg-[#2447E8]/15 selection:text-[#2447E8]">
       <div className="max-w-4xl mx-auto px-5 sm:px-8 md:px-12">
-        {/* Header (Author name, title, public contact links only) */}
-        <Header profile={data.profile} />
-
-        {/* Categories Bar */}
-        <CategoryNav
-          categories={data.categories}
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          categoryCounts={categoryCounts}
-          totalCount={data.articles.length}
-        />
-
-        {/* Article Rows List */}
-        <ArticleList
-          articles={displayedArticles}
-          selectedCategory={selectedCategory}
-          allFormats={data.formats}
-        />
-
-        {/* Minimal Editorial Footer (Strictly public, no admin mentions) */}
+        <Header profile={data.profile} activePath={activePath} />
+        {activePath === '/' && <BrandKeyboard articles={data.articles} />}
+        {activePath === '/out' && <OutPage data={data} />}
+        {activePath === '/in' && <main className="pt-16 sm:pt-24 pb-24 min-h-[62vh]"><h2 className="font-editorial-serif text-5xl font-normal">In.</h2></main>}
+        {activePath === '/me' && <MePage profile={data.profile} />}
         <footer className="pt-8 pb-16 border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600">
           <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}. All works reserved.</p>
         </footer>
