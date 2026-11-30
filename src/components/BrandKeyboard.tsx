@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Article } from '../types/portfolio';
 
@@ -44,25 +44,55 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
     return result;
   }, [articles]);
 
-  const chooseLetter = (key: string) => {
+  const chooseLetter = useCallback((key: string) => {
     setLetter(key);
     const url = new URL(window.location.href);
-    url.searchParams.set('letter', key);
+    if (key) url.searchParams.set('letter', key);
+    else url.searchParams.delete('letter');
     window.history.replaceState(window.history.state, '', url);
-  };
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    chooseLetter('');
+    // Remove focus from the selected virtual key or brand, not from unrelated controls.
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.closest('[data-brand-keyboard-action]')) {
+      focused.blur();
+    }
+  }, [chooseLetter]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable)) return;
+      if (event.key === 'Escape') {
+        if (letter || (document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-brand-keyboard-action]'))) {
+          event.preventDefault();
+          clearSelection();
+        }
+        return;
+      }
       const key = event.key.toUpperCase();
       if (/^[A-Z]$/.test(key) && groups[key]?.length) chooseLetter(key);
+    };
+    const onOutsidePointer = (event: PointerEvent) => {
+      if (!letter || !(event.target instanceof Element)) return;
+      // Empty space anywhere on the home page resets the selection.
+      // Leave brand links, navigation and other interactive controls alone.
+      if (event.target.closest('[data-brand-keyboard-action], a, button, input, textarea, select, label, [role="button"], [contenteditable]')) return;
+      clearSelection();
     };
     const onPop = () => setLetter(readLetter());
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('popstate', onPop);
-    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('popstate', onPop); };
-  }, [groups]);
+    document.addEventListener('pointerdown', onOutsidePointer);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('popstate', onPop);
+      document.removeEventListener('pointerdown', onOutsidePointer);
+    };
+  }, [groups, letter, chooseLetter, clearSelection]);
 
   return (
     <main className="pt-16 sm:pt-24 pb-16 min-h-[62vh]">
@@ -73,7 +103,8 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
               const available = Boolean(groups[key]?.length);
               return <button key={key} type="button" disabled={!available}
                 aria-label={`${key}${available ? '' : ' — no brands'}`} aria-pressed={letter === key}
-                onClick={() => chooseLetter(key)}
+                data-brand-keyboard-action
+                onClick={() => letter === key ? clearSelection() : chooseLetter(key)}
                 className={`flex aspect-square w-[9%] max-w-[60px] items-center justify-center bg-transparent border-0 font-be-vietnam text-xl sm:text-3xl font-normal transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2447E8] ${letter === key && available ? 'text-[#2447E8]' : available ? 'text-stone-900 hover:text-[#2447E8] cursor-pointer' : 'text-stone-300 cursor-default'}`}>
                 {key}
               </button>;
@@ -83,10 +114,10 @@ export const BrandKeyboard: React.FC<{ articles: Article[] }> = ({ articles }) =
       </div>
       <div aria-live="polite" className="mx-auto mt-10 sm:mt-14 min-h-28 flex flex-col items-center gap-3">
         {(groups[letter] || []).map(name => (
-          <a key={brandKey(name)} href={`/out?brand=${encodeURIComponent(name)}`}
-            className="group inline-flex items-center gap-3 font-editorial-serif text-3xl sm:text-4xl leading-tight text-[#2447E8] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2447E8]">
+          <a key={brandKey(name)} data-brand-keyboard-action href={`/out?brand=${encodeURIComponent(name)}`}
+            className="group inline-flex items-center gap-2 font-be-vietnam text-2xl sm:text-3xl font-normal leading-tight text-[#2447E8] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2447E8]">
             <span>{name}</span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transform-none" />
+            <ArrowRight aria-hidden="true" strokeWidth={1.5} className="h-3 w-3 shrink-0 text-stone-400 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transform-none" />
           </a>
         ))}
       </div>
