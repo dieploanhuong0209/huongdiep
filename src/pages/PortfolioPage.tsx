@@ -57,15 +57,18 @@ function MePage({ profile }: { profile: ProfileData }) {
 export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data }) => {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
   const activePath = ['/out', '/in', '/me'].includes(pathname) ? pathname : '/';
+  const isHome = activePath === '/';
   return (
     <div className="min-h-screen bg-[#fafaf9] text-[#1c1917] selection:bg-[#2447E8]/15 selection:text-[#2447E8]">
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 md:px-12">
-        <Header profile={data.profile} activePath={activePath} />
+      <div className={`max-w-4xl mx-auto px-5 sm:px-8 md:px-12 ${isHome ? 'flex h-dvh min-h-[580px] flex-col' : ''}`}>
+        <div className={isHome ? 'shrink-0' : undefined}>
+          <Header profile={data.profile} activePath={activePath} />
+        </div>
         {activePath === '/' && <BrandKeyboard articles={data.articles} />}
         {activePath === '/out' && <OutPage data={data} />}
         {activePath === '/in' && <main className="pt-16 sm:pt-24 pb-24 min-h-[62vh]"><h2 className="font-editorial-serif text-5xl font-normal">In.</h2></main>}
         {activePath === '/me' && <MePage profile={data.profile} />}
-        <footer className="pt-8 pb-16 border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600">
+        <footer className={`border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600 ${isHome ? 'shrink-0 pt-6 pb-6 sm:pb-8' : 'pt-8 pb-16'}`}>
           <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}. All works reserved.</p>
         </footer>
       </div>
