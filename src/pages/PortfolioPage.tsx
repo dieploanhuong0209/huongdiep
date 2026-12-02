@@ -69,9 +69,14 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data }) => {
         {activePath === '/out' && <OutPage data={data} />}
         {activePath === '/in' && <InPage author={data.profile.name || 'Hương Diệp'} />}
         {activePath === '/me' && <MePage profile={data.profile} />}
-        <footer className={`border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600 ${isHome ? 'shrink-0 pt-6 pb-6 sm:pb-8' : 'pt-8 pb-16'}`}>
-          <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}. All works reserved.</p>
-        </footer>
+        
+<footer className="pt-8 pb-16 border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600">
+  <p className="font-be-vietnam text-xs text-stone-500 leading-relaxed mb-4">
+    Các bài viết và dự án được giới thiệu nhằm thể hiện quá trình hoạt động chuyên môn. Bản quyền thuộc về các chủ sở hữu tương ứng.
+  </p>
+  <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}.</p>
+</footer>
+
       </div>
     </div>
   );
