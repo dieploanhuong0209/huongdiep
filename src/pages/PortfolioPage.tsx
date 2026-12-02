@@ -42,9 +42,13 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ data, categoryCoun
         />
 
         {/* Minimal Editorial Footer (Strictly public, no admin mentions) */}
-        <footer className="pt-8 pb-16 border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600">
-          <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}. All works reserved.</p>
-        </footer>
+       
+<footer className="pt-8 pb-16 border-t border-stone-200/60 font-editorial-mono text-xs text-stone-600">
+  <p className="font-be-vietnam text-xs text-stone-500 leading-relaxed mb-4">
+    Các bài viết và dự án được giới thiệu nhằm thể hiện quá trình hoạt động chuyên môn. Bản quyền thuộc về các chủ sở hữu tương ứng.
+  </p>
+  <p>© {new Date().getFullYear()} {data.profile.name || 'Hương Diệp'}.</p>
+</footer>
       </div>
     </div>
   );
