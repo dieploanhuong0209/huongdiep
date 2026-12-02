@@ -3,3 +3,5 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 Disallow: /*?*admin=true
+
+Sitemap: https://huongdiep.me/sitemap.xml
