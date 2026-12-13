@@ -1,20 +1,12 @@
 {
+  "functions": { "api/in-public.ts": { "includeFiles": "dist/index.html" } },
   "rewrites": [
-    {
-      "source": "/out",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/in",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/me",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/in/:path*",
-      "destination": "/index.html"
-    }
+    { "source": "/sitemap.xml", "destination": "/api/in-public?mode=sitemap" },
+    { "source": "/in/post/:slug", "destination": "/api/in-public?slug=:slug" },
+    { "source": "/in/:category", "destination": "/api/in-public?category=:category" },
+    { "source": "/in", "destination": "/api/in-public" },
+    { "source": "/out", "destination": "/index.html" },
+    { "source": "/me", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" }
   ]
 }
