@@ -1,0 +1,13 @@
+// Safe, portable rich-text tree. No raw HTML from storage is trusted.
+export type VisualNode = string | {tag:string; children?:VisualNode[]; href?:string; src?:string; alt?:string};
+const tags=new Set('p div h2 h3 h4 strong em b i u s del ul ol li blockquote pre code br hr a img figure figcaption table tbody thead tr th td'.split(' '));
+const voids=new Set(['br','hr','img']);
+const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+export function visualUrl(value:unknown):string {if(typeof value!=='string')return '';const s=value.trim();if(/^\/(?![/\\])[^\\\s]*$/.test(s)||/^#[\w-]+$/.test(s))return s;try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}}
+export function renderVisual(body:string):string{
+ try{const root:unknown=JSON.parse(body);if(!Array.isArray(root))return '';let count=0;function node(n:any,depth=0):string{if(++count>30000||depth>60)return '';if(typeof n==='string')return esc(n);if(!n||typeof n!=='object'||!tags.has(n.tag))return '';const t=n.tag;const children=Array.isArray(n.children)?n.children.map((x:any)=>node(x,depth+1)).join(''):'';if(t==='img'){const src=visualUrl(n.src);return src?`<img src="${esc(src)}" alt="${esc(typeof n.alt==='string'?n.alt:'')}" loading="lazy" decoding="async">`:'';}if(t==='a'){const href=visualUrl(n.href);return href?`<a href="${esc(href)}">${children}</a>`:children;}return voids.has(t)?`<${t}>`:`<${t}>${children}</${t}>`;}return root.map(n=>node(n)).join('');}catch{return ''}
+}
+export function serializeVisual(root:ParentNode):string{
+ function walk(n:Node):VisualNode[]{if(n.nodeType===3)return [n.textContent||''];if(n.nodeType!==1)return [];const e=n as HTMLElement;let tag=e.tagName.toLowerCase();if(['script','style','iframe','object','embed','svg','math','template','noscript'].includes(tag))return [];if(tag==='h1')tag='h2';let children=Array.from(e.childNodes).flatMap(walk);if(tag==='span'||tag==='font'){const style=e.style;if(style.fontWeight==='bold'||Number(style.fontWeight)>=600)children=[{tag:'strong',children}];if(style.fontStyle==='italic')children=[{tag:'em',children}];if(style.textDecoration.includes('underline'))children=[{tag:'u',children}];if(style.textDecoration.includes('line-through'))children=[{tag:'s',children}];return children;}if(!tags.has(tag))return children;if(tag==='img'){const src=visualUrl(e.getAttribute('src'));return src?[{tag,src,alt:e.getAttribute('alt')||''}]:[];}if(tag==='a')return [{tag,href:visualUrl(e.getAttribute('href')),children}];return [{tag,children}];}
+ return JSON.stringify(Array.from(root.childNodes).flatMap(walk));
+}
