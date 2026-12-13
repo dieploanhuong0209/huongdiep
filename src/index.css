@@ -37,3 +37,20 @@ body {
 .in-rich table { border-collapse:collapse; width:100%; margin:1em 0; table-layout:fixed; }
 .in-rich th,.in-rich td { border:1px solid #d6d3d1; padding:.5em; text-align:left; }
 .in-rich th { background:#f5f5f4; }
+
+/* IN Article - Justified Text */
+.in-rich p {
+  text-align: justify;
+  text-justify: inter-word;
+  text-align-last: left;
+}
+
+.in-rich h2,
+.in-rich h3,
+.in-rich h4 {
+  text-align: left;
+}
+
+.in-rich figcaption {
+  text-align: center;
+}
