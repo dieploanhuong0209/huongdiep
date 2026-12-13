@@ -195,7 +195,7 @@ export const ArticleList: React.FC<ArticleListProps> = ({
                         <a
                           href={article.url}
                           target="_blank"
-                          rel="noopener noreferrer"
+                          rel="noopener noreferrer nofollow"
                           className="font-be-vietnam text-[15px] sm:text-base text-stone-900 group-hover:text-black group-hover:font-semibold group-hover:italic font-normal leading-relaxed block no-underline transition-all duration-150"
                           title={`Mở liên kết: ${article.url}`}
                         >
@@ -222,7 +222,7 @@ export const ArticleList: React.FC<ArticleListProps> = ({
                       <a
                         href={article.url}
                         target="_blank"
-                        rel="noopener noreferrer"
+                        rel="noopener noreferrer nofollow"
                         className="inline-flex items-center gap-1 font-editorial-mono text-xs text-stone-700 group-hover:text-stone-950 transition-colors py-0.5 whitespace-nowrap no-underline"
                       >
                         <span>{article.format}</span>
