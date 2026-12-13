@@ -1,8 +1,8 @@
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {escapeHtml,safeUrl} from '../src/shared/inContent';
-import {articleBody,articleSchema,origin,safeJson} from '../src/shared/inArticle';
-import type {InPost} from '../src/services/inPosts';
+import {escapeHtml,safeUrl} from '../src/shared/inContent.ts';
+import {articleBody,articleSchema,origin,safeJson} from '../src/shared/inArticle.ts';
+import type {InPost} from '../src/services/inPosts.ts';
 const categories:Record<string,string>={'marketing-trends':'Trends','brand-content-strategy':'Strategy','writing-skills':'Skills','lifestyle':'Life'};
 const esc=escapeHtml;
 async function getPosts(slug?:string):Promise<InPost[]>{
