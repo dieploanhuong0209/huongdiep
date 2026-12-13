@@ -1,4 +1,20 @@
 {
+  "headers": [
+    {
+      "source": "/out",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ],
+
   "functions": { "api/in-public.ts": { "includeFiles": "dist/index.html" } },
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/in-public?mode=sitemap" },
