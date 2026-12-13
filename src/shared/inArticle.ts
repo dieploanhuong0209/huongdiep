@@ -1,6 +1,6 @@
-import {renderVisual} from './inVisual';
-import {escapeHtml,renderBody,renderReferences,safeUrl} from './inContent';
-import type {InPost} from '../services/inPosts';
+import {renderVisual} from './inVisual.ts';
+import {escapeHtml,renderBody,renderReferences,safeUrl} from './inContent.ts';
+import type {InPost} from '../services/inPosts.ts';
 export const origin='https://huongdiep.me';
 export function articleBody(p:InPost){return (p.content_format==='visual-v1'?renderVisual(p.body):renderBody(p.body,p.content_format==='rich-v1'))+((p.key_takeaways||[]).length?'<section><h2>Điểm chính</h2><ul>'+p.key_takeaways!.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul></section>':'')+renderReferences(p.references_json);}
 export function articleSchema(p:InPost,author='Hương Diệp'){
