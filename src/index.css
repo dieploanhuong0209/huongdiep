@@ -23,3 +23,34 @@ body {
 .font-be-vietnam {
   font-family: var(--font-be-vietnam);
 }
+
+.in-rich { overflow-wrap:anywhere; line-height:1.9; }
+.in-rich p,.in-rich ul,.in-rich ol,.in-rich figure,.in-rich blockquote { margin: 1em 0; }
+.in-rich h2,.in-rich h3,.in-rich h4 { font-weight:600; line-height:1.35; margin:1.5em 0 .6em; color:#1c1917; }
+.in-rich h2 { font-size:1.65rem; } .in-rich h3 { font-size:1.3rem; } .in-rich h4 { font-size:1.1rem; }
+.in-rich ul { list-style:disc; padding-left:1.5em; } .in-rich ol { list-style:decimal; padding-left:1.5em; }
+.in-rich a { color:#2447E8; text-decoration:underline; } .in-rich img { max-width:100%; height:auto; margin:auto; }
+.in-rich figcaption { text-align:center; font-size:.8rem; color:#78716c; }
+.in-rich blockquote { border-left:3px solid #2447E8; padding-left:1em; font-style:italic; }
+.in-rich hr { border:0; border-top:1px solid #d6d3d1; margin:2em 0; }
+
+.in-rich table { border-collapse:collapse; width:100%; margin:1em 0; table-layout:fixed; }
+.in-rich th,.in-rich td { border:1px solid #d6d3d1; padding:.5em; text-align:left; }
+.in-rich th { background:#f5f5f4; }
+
+/* IN Article - Justified Text */
+.in-rich p {
+  text-align: justify;
+  text-justify: inter-word;
+  text-align-last: left;
+}
+
+.in-rich h2,
+.in-rich h3,
+.in-rich h4 {
+  text-align: left;
+}
+
+.in-rich figcaption {
+  text-align: center;
+}

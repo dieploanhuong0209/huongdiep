@@ -1,7 +1,8 @@
+import type {Reference} from '../shared/inContent';
 import { supabase } from './supabase';
 export const inCategories = ['Trends','Strategy','Skills','Life'] as const;
 export type InCategory = typeof inCategories[number];
-export type InPost = { id:string; slug:string; title:string; category:InCategory; excerpt:string; body:string; tags:string[]; published_at:string|null; updated_at:string };
+export type InPost = { id:string; slug:string; title:string; category:InCategory; excerpt:string; body:string; tags:string[]; published_at:string|null; updated_at:string; content_format?:string; seo_title?:string; meta_description?:string; cover_image?:string; cover_alt?:string; primary_entity?:string; key_takeaways?:string[]; references_json?:Reference[] };
 export const categoryPaths: Record<InCategory,string> = {Trends:'marketing-trends',Strategy:'brand-content-strategy',Skills:'writing-skills',Life:'lifestyle'};
 export const postUrl = (p:InPost) => `/in/post/${p.slug}`;
 export const categoryUrl = (c:InCategory) => `/in/${categoryPaths[c]}`;

@@ -140,7 +140,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <span>Danh sách bài viết ({data.articles.length})</span>
             </button>
 
-            <button onClick={() => setActiveTab('in')} className={`py-3.5 px-4 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'in' ? 'border-stone-900 text-stone-950 font-bold bg-white' : 'border-transparent text-stone-500'}`}>In — Bài viết cá nhân</button>
+            <button onClick={() => setActiveTab('in')} className={`py-3.5 px-4 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'in' ? 'border-stone-900 text-stone-950 font-bold bg-white' : 'border-transparent text-stone-500'}`}>IN Manager</button>
 
             <button
               onClick={() => setActiveTab('taxonomy')}
