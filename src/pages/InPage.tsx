@@ -13,7 +13,7 @@ function Related({post,posts}:{post:InPost;posts:InPost[]}) {
 }
 export function InPage({author}:{author:string}) {
  const [posts,setPosts]=useState<InPost[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [copyStatus,setCopyStatus]=useState('');
- const path=window.location.pathname.replace(/\/+$/,'');const slug=path.startsWith('/in/post/')?path.slice(9):null;
+ const path=window.location.pathname.replace(/\/+$/,'');const match=path.match(/^\/in\/(?:post|trends|strategy|skills|life|marketing-trends|brand-content-strategy|writing-skills|lifestyle)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);const slug=match?match[1]:null;
  const cat=inCategories.find(c=>path===categoryUrl(c));const selected=slug?posts.find(p=>p.slug===slug):undefined;
  const filtered=posts.filter(p=>!cat||p.category===cat); const latest=filtered[0];
  useEffect(()=>{let alive=true;listInPosts().then(p=>{if(alive)setPosts(p)}).catch(e=>{if(alive)setError(e.message||'Không tải được bài viết')}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[]);
