@@ -54,3 +54,16 @@ body {
 .in-rich figcaption {
   text-align: center;
 }
+
+/* Content Add-ons: full content, smaller than article text. */
+.in-rich .in-addon { background:#f3f3f3; border:1px solid #e7e5e4; border-radius:4px; padding:20px; margin:2em 0; font-family:"Be Vietnam Pro",system-ui,sans-serif; font-size:14px; line-height:1.65; color:#444; overflow-wrap:anywhere; }
+.in-addon .in-addon-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.in-addon .in-addon-label { font-size:10px; letter-spacing:.07em; color:#666; font-weight:600; }
+.in-addon .in-addon-copy { font:inherit; font-size:12px; padding:4px 10px; background:#fff; border:1px solid #d6d3d1; border-radius:4px; cursor:pointer; color:#333; }
+.in-addon .in-addon-copy:hover { background:#e7e5e4; }
+.in-addon .in-addon-copy:focus-visible { outline:2px solid #2447E8; outline-offset:2px; }
+.in-rich .in-addon .in-addon-title { font-size:15px; line-height:1.5; color:#292929; margin:12px 0; padding-bottom:12px; border-bottom:1px solid #d6d3d1; text-align:left; }
+.in-rich .in-addon .in-addon-content p,.in-rich .in-addon .in-addon-content div { text-align:left; margin:.65em 0; }
+.in-rich .in-addon .in-addon-content ul,.in-rich .in-addon .in-addon-content ol { margin:.65em 0; padding-left:1.4em; }
+.in-rich .in-addon .in-addon-content li { margin:.2em 0; }
+.in-addon .in-addon-copy-source { display:none; }
